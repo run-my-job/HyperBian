@@ -6,16 +6,7 @@ run-name: |
   ${{ github.event_name == 'repository_dispatch' && '🚀 Triggered HyperBian build' || '' }}
   ${{ github.event_name == 'workflow_dispatch' && '🚀 Manual triggered HyperBian build' || '' }}
 
-on:
-  push:
-    branches:
-      - '**'
-  pull_request:
-    branches:
-      - 'master'
-  workflow_dispatch:
-  repository_dispatch:
-    types: [ hyperion_push ]
+on: push
 
 env:
   PLATFORM: bookworm
@@ -23,14 +14,12 @@ env:
 jobs:
   image-builder:
     name: "HyperBian (${{ matrix.pi-gen.architecture }})"
-    runs-on: ubuntu-24.04-arm
+    runs-on: puzl-ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        pi-gen: [
-          { branch: master, architecture: armhf },
-          { branch: arm64,  architecture: arm64 }
-        ]
+        pi-gen: [{branch: master, architecture: armhf}, {branch: arm64, 
+                architecture: arm64}]
 
     steps:
       - name: ⬇ Checkout HyperBian
@@ -60,13 +49,14 @@ jobs:
           sudo IMG_FILENAME=${{ env.HYPERBIAN }} ARCHIVE_FILENAME=${{ env.HYPERBIAN }} ./build.sh
 
       - name: 📦 Upload
-        if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'repository_dispatch' || github.event_name 
+          == 'workflow_dispatch' || github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.HYPERBIAN }}
           path: pi-gen/deploy/*.zip
           retention-days: 1
-        
+
 
 #####################################
 ###### Publish GitHub Releases ######
@@ -74,9 +64,10 @@ jobs:
 
   github_publish:
     name: 🚀 Publish GitHub Releases
-    if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch' }}
-    needs: [ image-builder ]
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 
+      'workflow_dispatch' }}
+    needs: [image-builder]
+    runs-on: puzl-ubuntu-latest
     steps:
       - name: ⬇ Checkout HyperBian
         uses: actions/checkout@v4
